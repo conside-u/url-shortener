@@ -10,21 +10,16 @@ import redis
 app = Flask(__name__)
 app.config['SECRET_KEY'] = 'super-secret-key-change-me'
 
-# Підключення до MySQL
 app.config['SQLALCHEMY_DATABASE_URI'] = 'mysql+pymysql://root:1234@localhost/url_shortener'
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
 db = SQLAlchemy(app)
 
-# Підключення до Redis (Memurai)
 cache = redis.Redis(host='localhost', port=6379, db=0, decode_responses=True)
 
-# Налаштування авторизації
 login_manager = LoginManager(app)
 login_manager.login_view = 'login'
 
-
-# --- МОДЕЛІ БАЗИ ДАНИХ (MySQL) ---
 
 class User(UserMixin, db.Model):
     __tablename__ = 'users'
@@ -55,8 +50,6 @@ def generate_short_code(length=6):
         if not Link.query.filter_by(short_code=code).first():
             return code
 
-
-# --- МАРШРУТИ (ROUTES) ---
 
 @app.route('/register', methods=['GET', 'POST'])
 def register():
@@ -115,7 +108,6 @@ def index():
         db.session.add(new_link)
         db.session.commit()
 
-        # Кешуємо нове посилання в Redis (на 24 години) та ініціалізуємо лічильник кліків
         cache.set(f'url:{short_code}', original_url, ex=86400)
         cache.set(f'clicks:{short_code}', 0)
 
@@ -151,13 +143,11 @@ def delete_link(link_id):
 
 @app.route('/<short_code>')
 def redirect_to_url(short_code):
-    # 1. Швидкий пошук у Redis
     cached_url = cache.get(f'url:{short_code}')
     if cached_url:
         cache.incr(f'clicks:{short_code}')
         return redirect(cached_url)
 
-    # 2. Якщо в кеші немає — беремо з MySQL та оновлюємо Redis
     link = Link.query.filter_by(short_code=short_code).first_or_404()
     cache.set(f'url:{short_code}', link.original_url, ex=86400)
     cache.incr(f'clicks:{short_code}')
