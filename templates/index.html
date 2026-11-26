@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="card p-4 mb-4 shadow-sm">
+    <h4>Скоротити нове посилання</h4>
+    <form method="POST" class="d-flex gap-2 mt-2">
+        <input type="text" name="original_url" class="form-control" placeholder="Вставте довгий URL (наприклад, https://google.com)" required>
+        <button type="submit" class="btn btn-primary">Скоротити</button>
+    </form>
+</div>
+
+<div class="card p-4 shadow-sm">
+    <h4>Ваші посилання</h4>
+    <table class="table table-hover mt-2">
+        <thead>
+            <tr>
+                <th>Коротке посилання</th>
+                <th>Оригінал</th>
+                <th>Переходи (Redis)</th>
+                <th>Дія</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for link in links %}
+            <tr>
+                <td>
+                    <a href="{{ request.host_url }}{{ link.short_code }}" target="_blank">
+                        {{ request.host_url }}{{ link.short_code }}
+                    </a>
+                </td>
+                <td class="text-truncate" style="max-width: 300px;">{{ link.original_url }}</td>
+                <td><span class="badge bg-success">{{ link.clicks }}</span></td>
+                <td>
+                    <form method="POST" action="{{ url_for('delete_link', link_id=link.id) }}">
+                        <button type="submit" class="btn btn-danger btn-sm">Видалити</button>
+                    </form>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="4" class="text-center text-muted">Посилань поки немає</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}
